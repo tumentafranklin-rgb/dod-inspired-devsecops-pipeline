@@ -1,0 +1,112 @@
+name: DevSecOps security gates
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Run unit tests
+        run: python3 -m unittest -v
+
+      - name: Build the container
+        run: docker build --build-arg "APP_VERSION=$GITHUB_SHA" --tag devsecops-lab:ci .
+
+      - name: Smoke-test the container
+        shell: bash
+        run: |
+          docker run --detach --name devsecops-smoke \
+            --publish 127.0.0.1:18088:8080 devsecops-lab:ci
+          trap 'docker logs devsecops-smoke; docker rm --force devsecops-smoke >/dev/null' EXIT
+
+          curl --fail --silent --show-error --retry 5 --retry-all-errors \
+            --retry-delay 1 --max-time 5 http://127.0.0.1:18088/healthz
+
+          python3 - <<'PY'
+          import json
+          import os
+          from urllib.error import HTTPError
+          from urllib.request import urlopen
+
+          for path, status, payload in (
+              ("/healthz", 200, {"status": "ok"}),
+              ("/version", 200, {"version": os.environ["GITHUB_SHA"]}),
+              ("/missing", 404, {"error": "not found"}),
+          ):
+              try:
+                  response = urlopen(f"http://127.0.0.1:18088{path}", timeout=5)
+              except HTTPError as error:
+                  response = error
+              with response:
+                  actual = (response.status, json.load(response))
+              if actual != (status, payload):
+                  raise SystemExit(f"FAIL {path}: {actual!r}")
+              print(f"PASS {path}: HTTP {status}")
+          PY
+
+      - name: Install pinned Trivy release
+        shell: bash
+        run: |
+          version=0.76.1
+          archive="trivy_${version}_Linux-64bit.tar.gz"
+          checksums="trivy_${version}_checksums.txt"
+          release_url="https://github.com/aquasecurity/trivy/releases/download/v${version}"
+          mkdir -p "$RUNNER_TEMP/trivy"
+          cd "$RUNNER_TEMP/trivy"
+          curl --fail --silent --show-error --location --output "$archive" "$release_url/$archive"
+          curl --fail --silent --show-error --location --output "$checksums" "$release_url/$checksums"
+          grep -F " $archive" "$checksums" | sha256sum --check --strict
+          tar -xzf "$archive" trivy
+          printf '%s\n' "$PWD" >> "$GITHUB_PATH"
+
+      - name: Enforce the Trivy image gate
+        run: bash scan-image.sh devsecops-lab:ci reports/trivy.json
+
+      - name: Save Trivy evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: trivy-report
+          path: reports/trivy.json
+          if-no-files-found: warn
+          retention-days: 14
+
+  terraform-policy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Enforce the Checkov S3 policy gate
+        shell: bash
+        run: |
+          mkdir -p reports
+          docker run --rm --volume "$PWD/infra:/tf:ro" \
+            bridgecrew/checkov:3.4.15@sha256:acd111fb24e3d81856817aa2fbd113f39f0d40fcc895fb7670e5421731a053bc \
+            --directory /tf --framework terraform \
+            --check CKV_AWS_53,CKV_AWS_54,CKV_AWS_55,CKV_AWS_56 \
+            --output json > reports/checkov.json
+
+      - name: Save Checkov evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: checkov-report
+          path: reports/checkov.json
+          if-no-files-found: warn
+          retention-days: 14

@@ -1,0 +1,18 @@
+FROM python:3.14-slim@sha256:03d49e06b761277805c529646a538515c22d7b1e2240fc62b704b0e027a2ae2e
+
+WORKDIR /app
+
+ARG APP_VERSION=dev
+ENV APP_VERSION=${APP_VERSION} \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+RUN python -m pip uninstall --yes pip
+
+COPY app.py .
+
+USER 10001:10001
+
+EXPOSE 8080
+
+CMD ["python", "app.py"]

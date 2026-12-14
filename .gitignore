@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Local environment files
+.env
+.env.*
+!.env.example
+
+# Terraform state, plans, and local inputs
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+*.tfvars
+*.tfvars.json
+crash.log
+crash.*.log
+
+# Generated scanner output
+reports/
+.scannerwork/
