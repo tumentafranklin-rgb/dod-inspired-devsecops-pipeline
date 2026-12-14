@@ -1,0 +1,30 @@
+{
+  "Findings": [
+    {
+      "SchemaVersion": "2018-10-08",
+      "Id": "devsecops-lab/trivy/example-fix-available",
+      "ProductArn": "arn:aws:securityhub:us-east-2:123456789012:product/123456789012/default",
+      "GeneratorId": "devsecops-lab/trivy-image-gate",
+      "AwsAccountId": "123456789012",
+      "Types": ["Software and Configuration Checks/Vulnerabilities/CVE"],
+      "CreatedAt": "2026-12-14T17:25:56Z",
+      "UpdatedAt": "2026-12-14T17:25:56Z",
+      "Severity": {
+        "Label": "HIGH"
+      },
+      "Title": "Example container image finding with a listed fix",
+      "Description": "Synthetic finding showing how a blocked image scan could be represented for centralized review.",
+      "Resources": [
+        {
+          "Type": "Container",
+          "Id": "example.invalid/devsecops-lab:blocked-build"
+        }
+      ],
+      "Remediation": {
+        "Recommendation": {
+          "Text": "Review the scan report, rebuild with the fix or remove the unused package, then rescan before release."
+        }
+      }
+    }
+  ]
+}
