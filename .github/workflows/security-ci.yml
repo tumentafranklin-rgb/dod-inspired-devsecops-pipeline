@@ -27,6 +27,7 @@ jobs:
           repository: tumentafranklin-rgb/sentinel-security-authority
           ref: c5ca07ffc9f9115a589406ddd2a726f849fd6414
           path: .sentinel-authority
+          fetch-depth: 2
           persist-credentials: false
 
       - name: Verify pinned security authority
