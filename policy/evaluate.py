@@ -21,15 +21,25 @@ PRIORITY = {
 }
 
 
-def load_policy():
-    policy = json.loads(POLICY_PATH.read_text())
+def validate_policy(policy):
+    if not isinstance(policy, dict):
+        raise ValueError("Policy must be a JSON object")
 
-    for severity in ("HIGH", "CRITICAL"):
-        for condition in ("fix_available", "fix_unavailable"):
-            decision = policy["rules"][severity][condition]
+    mandatory_rules = {
+        "CRITICAL": {
+            "fix_available": "BLOCK",
+            "fix_unavailable": "BLOCK",
+        },
+        "HIGH": {
+            "fix_available": "BLOCK",
+            "fix_unavailable": "REVIEW",
+        },
+    }
 
-            if decision not in ("BLOCK", "REVIEW"):
-                raise ValueError("Invalid policy decision")
+    if policy["rules"] != mandatory_rules:
+        raise ValueError(
+            "Policy violates mandatory security invariants"
+        )
 
     if policy["invalid_report"] != "BLOCK":
         raise ValueError("Invalid reports must be blocked")
@@ -40,7 +50,13 @@ def load_policy():
     return policy
 
 
+def load_policy():
+    policy = json.loads(POLICY_PATH.read_text())
+    return validate_policy(policy)
+
+
 def evaluate(report, policy, expected_image_id=None):
+    validate_policy(policy)
     metadata = validate_report(report, expected_image_id)
 
     if not isinstance(report, dict):
