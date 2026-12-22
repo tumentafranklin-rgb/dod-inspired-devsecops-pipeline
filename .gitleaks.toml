@@ -1,0 +1,9 @@
+title = "Sentinel DevSecOps Secret Detection"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Verified public authority commit declaration"
+regexTarget = "line"
+regexes = ['''^\s*"authority_commit"\s*:\s*"c5ca07ffc9f9115a589406ddd2a726f849fd6414"\s*,?\s*$''']
