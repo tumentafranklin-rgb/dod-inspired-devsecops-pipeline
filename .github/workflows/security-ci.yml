@@ -12,12 +12,28 @@ permissions:
 
 jobs:
   container:
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Checkout pinned Sentinel security authority
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: tumentafranklin-rgb/sentinel-security-authority
+          ref: c5ca07ffc9f9115a589406ddd2a726f849fd6414
+          path: .sentinel-authority
+          persist-credentials: false
+
+      - name: Verify pinned security authority
+        shell: bash
+        run: |
+          echo "AUTHORITY_TEST_DIR=$GITHUB_WORKSPACE/.sentinel-authority" >> "$GITHUB_ENV"
+          python3 -B -m governance.verify_authority "$GITHUB_WORKSPACE/.sentinel-authority"
 
       - name: Run unit tests
         run: python3 -m unittest discover -v

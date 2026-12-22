@@ -1,0 +1,8 @@
+{
+  "schema_version": "1.0.0",
+  "authority_repository": "https://github.com/tumentafranklin-rgb/sentinel-security-authority.git",
+  "authority_commit": "c5ca07ffc9f9115a589406ddd2a726f849fd6414",
+  "policy_version": "1.0.0",
+  "trust_domain": "devsecops-portfolio-lab",
+  "production_authorization_enabled": false
+}

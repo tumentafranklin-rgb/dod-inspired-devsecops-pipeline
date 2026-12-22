@@ -11,6 +11,9 @@ mkdir -p -- "$(dirname -- "$decision")"
 # Prevent reuse of stale security evidence.
 rm -f -- "$report" "$decision"
 
+# Require an external authority checkout.
+: "${AUTHORITY_TEST_DIR:?BLOCK: External authority required}"
+
 # Obtain the expected identity independently from Docker.
 expected_id="$(docker image inspect "$image" --format '{{.Id}}')"
 
@@ -32,7 +35,9 @@ trivy image \
     --output "$report" \
     "$expected_id"
 
-# Evaluate the report using the deterministic policy engine.
-python3 -m policy.evaluate "$report" \
+# Evaluate using the verified external security authority.
+python3 -B -m governance.run_external_policy \
+    --authority "$AUTHORITY_TEST_DIR" \
+    "$report" \
     --expected-image-id "$expected_id" \
     --output "$decision"
