@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Trusted Risk Approver Registry",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "trust_domain",
+    "approvers",
+    "revoked_keys",
+    "revoked_exceptions"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "trust_domain": {
+      "const": "devsecops-portfolio-lab"
+    },
+    "approvers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "approver_id",
+          "role",
+          "key_id",
+          "algorithm",
+          "public_key_sha256",
+          "status"
+        ],
+        "properties": {
+          "approver_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "role": {
+            "const": "risk-approver"
+          },
+          "key_id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,64}$"
+          },
+          "algorithm": {
+            "const": "Ed25519"
+          },
+          "public_key_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "status": {
+            "enum": ["active", "disabled"]
+          }
+        }
+      }
+    },
+    "revoked_keys": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-zA-Z0-9_-]{1,64}$"
+      }
+    },
+    "revoked_exceptions": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^RISK-[0-9]{4}-[0-9]{4}$"
+      }
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "schema_version": "1.0.0",
+  "trust_domain": "devsecops-portfolio-lab",
+  "approvers": [],
+  "revoked_keys": [],
+  "revoked_exceptions": []
+}
