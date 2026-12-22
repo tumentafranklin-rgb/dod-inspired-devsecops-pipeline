@@ -1,0 +1,20 @@
+{
+  "policy_name": "DevSecOps Release Security Policy",
+  "policy_version": "1.0.0",
+  "rules": {
+    "CRITICAL": {
+      "fix_available": "BLOCK",
+      "fix_unavailable": "BLOCK"
+    },
+    "HIGH": {
+      "fix_available": "BLOCK",
+      "fix_unavailable": "REVIEW"
+    }
+  },
+  "invalid_report": "BLOCK",
+  "exit_codes": {
+    "PASS": 0,
+    "BLOCK": 1,
+    "REVIEW": 2
+  }
+}

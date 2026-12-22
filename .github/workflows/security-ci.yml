@@ -20,7 +20,7 @@ jobs:
           persist-credentials: false
 
       - name: Run unit tests
-        run: python3 -m unittest -v
+        run: python3 -m unittest discover -v
 
       - name: Build the container
         run: docker build --build-arg "APP_VERSION=$GITHUB_SHA" --tag devsecops-lab:ci .
@@ -72,15 +72,21 @@ jobs:
           tar -xzf "$archive" trivy
           printf '%s\n' "$PWD" >> "$GITHUB_PATH"
 
-      - name: Enforce the Trivy image gate
-        run: bash scan-image.sh devsecops-lab:ci reports/trivy.json
+      - name: Enforce the release security policy
+        shell: bash
+        run: |
+          bash scan-image.sh devsecops-lab:ci \
+            reports/trivy.json \
+            reports/policy-decision.json
 
-      - name: Save Trivy evidence
+      - name: Save release security evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: trivy-report
-          path: reports/trivy.json
+          path: |
+            reports/trivy.json
+            reports/policy-decision.json
           if-no-files-found: warn
           retention-days: 14
 

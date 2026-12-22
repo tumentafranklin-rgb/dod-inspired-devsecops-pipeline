@@ -1,24 +1,38 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-image="${1:?Usage: bash scan-image.sh IMAGE REPORT_PATH}"
-report="${2:?Usage: bash scan-image.sh IMAGE REPORT_PATH}"
+image="${1:?Usage: bash scan-image.sh IMAGE REPORT_PATH [DECISION_PATH]}"
+report="${2:?Missing report path}"
+decision="${3:-reports/policy-decision.json}"
 
 mkdir -p -- "$(dirname -- "$report")"
-trivy image --scanners vuln --severity HIGH,CRITICAL --exit-code 0 \
-  --format json --output "$report" "$image"
+mkdir -p -- "$(dirname -- "$decision")"
 
-jq -e '.Results | type == "array" and length > 0' "$report" >/dev/null
+# Prevent reuse of stale security evidence.
+rm -f -- "$report" "$decision"
 
-fixable_count="$(jq '[.Results[].Vulnerabilities[]? |
-  select((.FixedVersion // "") != "")] | length' "$report")"
+# Obtain the expected identity independently from Docker.
+expected_id="$(docker image inspect "$image" --format '{{.Id}}')"
 
-if (( fixable_count > 0 )); then
-  printf 'BLOCKED: %s high or critical findings have a listed fix.\n' "$fixable_count" >&2
-  jq -r '.Results[].Vulnerabilities[]? |
-    select((.FixedVersion // "") != "") |
-    "\(.VulnerabilityID) \(.PkgName) \(.InstalledVersion) -> \(.FixedVersion)"' "$report" >&2
-  exit 1
+if [[ ! "$expected_id" =~ ^sha256:[a-f0-9]{64}$ ]]; then
+    echo "BLOCK: Invalid Docker image identity" >&2
+    exit 1
 fi
 
-printf 'PASS: No high or critical findings with a listed fix. Report: %s\n' "$report"
+printf 'Scanning image: %s\n' "$image"
+printf 'Expected image ID: %s\n' "$expected_id"
+
+# Scan the local immutable image ID.
+trivy image \
+    --image-src docker \
+    --scanners vuln \
+    --severity HIGH,CRITICAL \
+    --exit-code 0 \
+    --format json \
+    --output "$report" \
+    "$expected_id"
+
+# Evaluate the report using the deterministic policy engine.
+python3 -m policy.evaluate "$report" \
+    --expected-image-id "$expected_id" \
+    --output "$decision"
